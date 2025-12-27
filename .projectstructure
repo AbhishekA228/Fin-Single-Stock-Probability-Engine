@@ -1,0 +1,112 @@
+📦 Single-Stock-Probability-Engine
+
+PROJECT STRUCTURE - ORGANIZED & PROFESSIONAL
+=============================================
+
+ROOT DIRECTORY
+├── 📄 README.md                    # Main documentation
+├── 📄 requirements.txt             # Python dependencies
+├── 📄 .gitignore                   # Git ignore rules
+├── 🐳 Dockerfile                   # Docker configuration
+├── 🐳 docker-compose.yml           # Docker compose
+├── .env.example                    # Environment variables template
+│
+├── 📁 api/                         # API Layer
+│   ├── main.py                     # FastAPI entry point
+│   ├── models.py                   # Request/Response models
+│   └── __pycache__/
+│
+├── 📁 config/                      # Configuration
+│   ├── settings.py                 # Application settings
+│   ├── logging_config.py           # Logging configuration
+│   └── __pycache__/
+│
+├── 📁 core/                        # Core Business Logic
+│   ├── models.py                   # Data models
+│   ├── exceptions.py               # Custom exceptions
+│   └── __pycache__/
+│
+├── 📁 features/                    # Feature Analysis
+│   ├── earnings.py                 # Earnings analysis
+│   ├── valuation.py                # Valuation metrics
+│   ├── relative_strength.py        # Momentum analysis
+│   ├── risk.py                     # Risk calculations
+│   ├── institutional.py            # Institutional signals
+│   └── __pycache__/
+│
+├── 📁 data/                        # Data Handling
+│   ├── market_data.py              # Market data retrieval
+│   ├── fundamentals.py             # Fundamental data
+│   └── __pycache__/
+│
+├── 📁 decision/                    # Decision Engine
+│   ├── logic.py                    # Decision logic
+│   ├── sizing.py                   # Position sizing
+│   └── __pycache__/
+│
+├── 📁 probability/                 # Probability Engine
+│   ├── engine.py                   # Analysis engine
+│   ├── calibration.py              # Model calibration
+│   └── __pycache__/
+│
+├── 📁 templates/                   # Frontend HTML
+│   └── index.html                  # Main UI template
+│
+├── 📁 static/                      # Frontend Assets
+│   ├── css/                        # Stylesheets
+│   │   └── style.css
+│   └── js/                         # JavaScript files
+│       └── app.js
+│
+├── 📁 tests/                       # Unit Tests
+│   ├── test_core.py
+│   └── __pycache__/
+│
+├── 📁 docs/                        # Documentation (Optional Reading)
+│   ├── README.md
+│   ├── DEPLOYMENT.md
+│   ├── DEVELOPMENT.md
+│   ├── QUICKSTART.md
+│   └── ...
+│
+├── 📁 logs/                        # Runtime Logs (Generated)
+│   └── .gitkeep
+│
+└── 📁 .venv/                       # Python Virtual Environment
+
+
+RUNNING THE APPLICATION
+======================
+
+1. Start the API server:
+   python -m uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
+
+2. Open browser:
+   http://127.0.0.1:8000
+
+3. Use the interface:
+   - Search for stocks (INFY, TCS, RELIANCE, etc.)
+   - Click "Analyze" to see predictions
+   - View comprehensive stock analysis
+
+
+KEY FILES
+=========
+
+api/main.py              → FastAPI application entry point
+templates/index.html     → Modern professional UI
+static/js/app.js         → JavaScript functionality
+config/settings.py       → Configuration management
+probability/engine.py    → Core analysis logic
+
+
+NOTES
+====
+
+✅ All features working properly
+✅ Professional minimalist UI (inspired by screener.in)
+✅ NIFTY 50 stocks with full analysis
+✅ Mock data generator for testing
+✅ Mobile responsive design
+✅ Clean, organized folder structure
+
