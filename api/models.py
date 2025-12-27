@@ -1,20 +1,28 @@
-from pydantic import BaseModel
-from typing import Dict
+"""
+API request/response models
+Re-exports from core.models for backward compatibility
+"""
 
-class Scores(BaseModel):
-    earnings: float
-    valuation: float
-    relative_strength: float
-    risk: float
-    institutional: float
+# Import all models from core for API use
+from core.models import (
+    FeatureScoresResponse,
+    ProbabilitiesResponse,
+    GuidanceResponse,
+    PositionSizingResponse,
+    AnalysisRequest,
+    AnalysisResponse,
+    HealthCheckResponse,
+    ErrorResponse
+)
 
-class Probabilities(BaseModel):
-    outperformance: float
-    positive_return: float
-    drawdown_risk: float
+__all__ = [
+    "FeatureScoresResponse",
+    "ProbabilitiesResponse",
+    "GuidanceResponse",
+    "PositionSizingResponse",
+    "AnalysisRequest",
+    "AnalysisResponse",
+    "HealthCheckResponse",
+    "ErrorResponse",
+]
 
-class AnalyzeResponse(BaseModel):
-    scores: Scores
-    probabilities: Probabilities
-    guidance: str
-    suggested_position_size: float

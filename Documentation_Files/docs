@@ -1,0 +1,567 @@
+# Deployment Checklist & Operations Guide
+
+## Pre-Deployment
+
+### Code Quality
+- [ ] All tests pass: `pytest tests/`
+- [ ] Coverage > 80%: `pytest --cov=.`
+- [ ] Code formatted: `black .`
+- [ ] No style issues: `flake8 . --max-line-length=100`
+- [ ] Type checking: `mypy . --ignore-missing-imports`
+- [ ] No security issues: `bandit -r . -q`
+
+### Documentation
+- [ ] README updated
+- [ ] API docs generated
+- [ ] CHANGELOG updated
+- [ ] Version bumped in settings
+- [ ] Examples tested
+
+### Environment
+- [ ] `.env.example` updated
+- [ ] All required env vars documented
+- [ ] Default values are safe
+- [ ] Development settings won't be used in prod
+
+### Dependencies
+- [ ] `requirements_prod.txt` updated
+- [ ] All versions pinned
+- [ ] No major version mismatches
+- [ ] Dependencies tested together
+
+---
+
+## Local Testing
+
+### Setup
+```bash
+# Create clean environment
+python -m venv venv_test
+source venv_test/bin/activate
+pip install -r requirements_prod.txt
+
+# Test in isolation
+cd /tmp/test_infy
+cp -r ~/infy-probe .
+cd infy-probe
+```
+
+### Functionality Testing
+```bash
+# Test API startup
+uvicorn api.main:app --host 127.0.0.1 --port 8000
+
+# In another terminal:
+# Health check
+curl http://localhost:8000/health
+
+# Analyze endpoint
+curl -X POST "http://localhost:8000/analyze" \
+  -H "Content-Type: application/json" \
+  -d '{"capital": 100000, "ticker": "INFY.NS"}'
+
+# Settings endpoint
+curl http://localhost:8000/settings
+```
+
+### Load Testing
+```bash
+# Install
+pip install locust
+
+# Create locustfile.py with basic tests
+# Run
+locust -f locustfile.py --headless -u 100 -r 10 -t 1m
+```
+
+---
+
+## Docker Deployment
+
+### Build & Test
+```bash
+# Build image
+docker build -t infy-probe:1.0.0 .
+
+# Test container
+docker run -p 8000:8000 infy-probe:1.0.0
+
+# Verify health
+docker exec <container_id> curl http://localhost:8000/health
+
+# Test with mounted .env
+docker run -p 8000:8000 \
+  --env-file .env \
+  -v ./logs:/app/logs \
+  infy-probe:1.0.0
+```
+
+### Push to Registry
+```bash
+# Tag image
+docker tag infy-probe:1.0.0 your-registry/infy-probe:1.0.0
+docker tag infy-probe:1.0.0 your-registry/infy-probe:latest
+
+# Push
+docker push your-registry/infy-probe:1.0.0
+docker push your-registry/infy-probe:latest
+```
+
+### Docker Compose
+```bash
+# Validate
+docker-compose config
+
+# Build
+docker-compose build
+
+# Test
+docker-compose up
+
+# Scale
+docker-compose up -d --scale api=3
+
+# Monitor
+docker-compose logs -f infy-probe
+
+# Cleanup
+docker-compose down -v
+```
+
+---
+
+## Production Deployment
+
+### On Server
+
+#### 1. Install Docker & Docker Compose
+```bash
+# Ubuntu/Debian
+curl -fsSL https://get.docker.com -o get-docker.sh
+sudo sh get-docker.sh
+sudo curl -L "https://github.com/docker/compose/releases/download/v2.20.0/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+sudo chmod +x /usr/local/bin/docker-compose
+```
+
+#### 2. Setup Application
+```bash
+# Create app directory
+sudo mkdir -p /opt/infy-probe
+cd /opt/infy-probe
+
+# Copy files
+sudo cp docker-compose.yml .
+sudo cp Dockerfile .
+sudo cp requirements_prod.txt .
+
+# Create .env from template
+sudo cp .env.example .env
+sudo nano .env  # Edit with production values
+
+# Set permissions
+sudo chown -R app:app /opt/infy-probe
+```
+
+#### 3. Environment Configuration
+```env
+# .env (production)
+ENVIRONMENT=production
+DEBUG=False
+LOG_LEVEL=INFO
+
+TICKER=INFY.NS
+BENCHMARK=^NSEI
+
+# Update if using different stocks
+EARNINGS_WEIGHT=0.30
+# ... other weights
+```
+
+#### 4. Start Services
+```bash
+# Start
+sudo docker-compose up -d
+
+# Verify
+sudo docker-compose ps
+sudo docker-compose logs infy-probe
+
+# Health check
+curl http://localhost:8000/health
+
+# Stop
+sudo docker-compose down
+```
+
+#### 5. Setup Reverse Proxy (Nginx)
+```nginx
+upstream infy_probe {
+    server localhost:8000;
+}
+
+server {
+    listen 80;
+    server_name api.example.com;
+    
+    location / {
+        proxy_pass http://infy_probe;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+    
+    # API docs
+    location /docs {
+        proxy_pass http://infy_probe/docs;
+    }
+}
+```
+
+#### 6. SSL/TLS with Certbot
+```bash
+# Install certbot
+sudo apt-get install certbot python3-certbot-nginx
+
+# Get certificate
+sudo certbot certonly --nginx -d api.example.com
+
+# Configure nginx to use SSL
+# Update server config with ssl_certificate paths
+```
+
+### Monitoring
+
+#### Health Checks
+```bash
+# Manual health check
+curl http://localhost:8000/health
+
+# Automated monitoring (cron job)
+*/5 * * * * curl -f http://localhost:8000/health || alert
+
+# Docker health check built-in
+docker-compose ps  # Check STATUS column
+```
+
+#### Log Monitoring
+```bash
+# View logs
+docker-compose logs -f
+
+# Save logs
+docker-compose logs > backup_$(date +%Y%m%d_%H%M%S).log
+
+# Log rotation (docker-compose.yml)
+# Add logging options to service config
+```
+
+#### Performance Monitoring
+```bash
+# CPU/Memory usage
+docker stats
+
+# Container metrics
+docker ps --format "table {{.ID}}\t{{.Status}}\t{{.Ports}}"
+
+# Disk usage
+docker system df
+
+# Network stats
+docker inspect <container_id> | grep IPAddress
+```
+
+---
+
+## Maintenance
+
+### Regular Tasks
+
+#### Daily
+- [ ] Check health endpoint
+- [ ] Monitor error logs
+- [ ] Verify data freshness
+
+#### Weekly
+- [ ] Review performance metrics
+- [ ] Check disk space
+- [ ] Monitor API response times
+
+#### Monthly
+- [ ] Update dependencies
+- [ ] Review and archive logs
+- [ ] Performance audit
+- [ ] Update data sources
+
+#### Quarterly
+- [ ] Security audit
+- [ ] Backup verification
+- [ ] Load testing
+- [ ] Capacity planning
+
+### Backup & Recovery
+
+#### Backup Strategy
+```bash
+# Backup configuration
+sudo tar -czf infy-probe-backup-$(date +%Y%m%d).tar.gz \
+  /opt/infy-probe/.env \
+  /opt/infy-probe/logs/
+
+# Automated backup (cron)
+0 2 * * * /opt/infy-probe/backup.sh
+
+# Store off-site
+upload_to_s3.sh infy-probe-backup-*.tar.gz
+```
+
+#### Recovery Process
+```bash
+# Extract backup
+tar -xzf infy-probe-backup-20240115.tar.gz
+
+# Restore configuration
+cp .env /opt/infy-probe/
+
+# Restart services
+docker-compose restart
+
+# Verify
+curl http://localhost:8000/health
+```
+
+### Scaling
+
+#### Horizontal Scaling (Multiple Instances)
+```yaml
+# docker-compose.yml
+services:
+  infy-probe:
+    image: infy-probe:1.0.0
+    deploy:
+      replicas: 3
+    # ... other config
+    
+  nginx:
+    image: nginx:latest
+    ports:
+      - "8000:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - infy-probe
+```
+
+#### Load Balancing with Nginx
+```nginx
+upstream infy_probe_cluster {
+    server instance1:8000;
+    server instance2:8000;
+    server instance3:8000;
+}
+
+server {
+    listen 8000;
+    
+    location /analyze {
+        proxy_pass http://infy_probe_cluster;
+        proxy_set_header Host $host;
+    }
+}
+```
+
+### Updates & Rollback
+
+#### Update Procedure
+```bash
+# Pull latest code
+git pull origin main
+
+# Update dependencies
+pip freeze > requirements_prod.txt.new
+pip install -r requirements_prod.txt.new
+
+# Build new image
+docker build -t infy-probe:1.0.1 .
+
+# Test new image
+docker run -p 8001:8000 infy-probe:1.0.1
+curl http://localhost:8001/health
+
+# Backup current version
+docker tag infy-probe:1.0.0 infy-probe:1.0.0-backup
+
+# Update docker-compose.yml
+# Change image version to 1.0.1
+
+# Deploy (blue-green)
+docker-compose up -d  # Start new version
+# Test...
+# docker-compose down  # Stop old version
+```
+
+#### Rollback if Issues
+```bash
+# Revert docker-compose.yml
+git checkout docker-compose.yml
+
+# Restore previous image
+docker-compose down
+docker rmi infy-probe:1.0.1
+docker tag infy-probe:1.0.0-backup infy-probe:1.0.0
+
+# Restart
+docker-compose up -d
+```
+
+---
+
+## Troubleshooting
+
+### Common Issues
+
+#### API Won't Start
+```bash
+# Check logs
+docker-compose logs infy-probe
+
+# Common causes:
+# - Port 8000 already in use: Change port in docker-compose.yml
+# - Missing .env file: cp .env.example .env
+# - Invalid Python: Check Python version >= 3.11
+```
+
+#### High Memory Usage
+```bash
+# Check memory
+docker stats
+
+# Potential solutions:
+# - Reduce worker count
+# - Increase swap
+# - Monitor for memory leaks
+
+# In docker-compose.yml:
+# memory: 2gb
+# memory_reservation: 1gb
+```
+
+#### Slow API Responses
+```bash
+# Check logs for slow operations
+docker-compose logs | grep slow
+
+# Potential causes:
+# - Data fetch from yfinance (check network)
+# - Calculation overhead (profile with cProfile)
+# - System resources (check CPU/memory)
+
+# Optimization:
+# - Add caching
+# - Increase workers
+# - Use async endpoints
+```
+
+#### Data Fetch Errors
+```bash
+# Verify connectivity
+docker exec infy-probe curl -I https://finance.yahoo.com
+
+# Check ticker format
+# NSE: INFY.NS (correct)
+# BSE: INFY.BO
+# Others: Check Yahoo Finance
+
+# yfinance issues:
+pip install --upgrade yfinance
+```
+
+---
+
+## Security Considerations
+
+### Network Security
+- [ ] API behind firewall
+- [ ] HTTPS/SSL enabled
+- [ ] Rate limiting configured
+- [ ] CORS properly restricted
+
+### Data Security
+- [ ] Environment variables not in code
+- [ ] Sensitive logs sanitized
+- [ ] API responses don't leak info
+- [ ] Input validation on all endpoints
+
+### Access Control
+- [ ] API authentication (if needed)
+- [ ] Role-based access
+- [ ] Audit logging
+- [ ] IP whitelisting
+
+### Secrets Management
+```bash
+# Use .env file (not in git)
+# Use environment variables in Docker
+# Use secrets management service (Vault, Kubernetes)
+
+# Never commit:
+.env
+*.pem
+*.key
+secrets.json
+```
+
+---
+
+## Incident Response
+
+### If API Goes Down
+1. Check health endpoint
+2. Review recent logs
+3. Check resource usage
+4. Restart container
+5. If still down, rollback to previous version
+
+### If Data is Wrong
+1. Verify ticker symbols
+2. Check Yahoo Finance directly
+3. Look for API changes
+4. Update yfinance if needed
+5. Review feature calculation logic
+
+### If Performance Degrades
+1. Check system resources
+2. Review recent code changes
+3. Check data source responsiveness
+4. Scale up resources if needed
+5. Enable caching if applicable
+
+---
+
+## Support & Escalation
+
+### Escalation Path
+1. **Level 1**: Check logs and health endpoint
+2. **Level 2**: Review configuration and dependencies
+3. **Level 3**: Performance profiling and optimization
+4. **Level 4**: Code review and architecture assessment
+
+### Documentation References
+- README_NEW.md - Complete documentation
+- QUICKSTART.md - Quick setup guide
+- DEVELOPMENT.md - Development guide
+- IMPROVEMENTS.md - Enhancement details
+
+---
+
+## Contacts & Resources
+
+- **Issue Tracker**: [GitHub Issues]
+- **Documentation**: See README files
+- **Support**: Email or create issue
+- **Emergency**: [Contact info if applicable]
+
+---
+
+**Deployment Status**: ✅ READY FOR PRODUCTION
+
+**Last Updated**: December 2024  
+**Version**: 1.0.0
