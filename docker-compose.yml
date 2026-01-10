@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  infy-probe:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: infy-probe-api
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=production
+      - DEBUG=False
+      - LOG_LEVEL=INFO
+      - TICKER=INFY.NS
+      - BENCHMARK=^NSEI
+    volumes:
+      - ./logs:/app/logs
+      - ./.env:/app/.env:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+    networks:
+      - infy-network
+
+networks:
+  infy-network:
+    driver: bridge

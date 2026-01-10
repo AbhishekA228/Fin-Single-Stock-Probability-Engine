@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Probability Engine - Professional Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1f2937;
+            --secondary: #374151;
+            --accent: #3b82f6;
+            --accent-dark: #1e40af;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --light: #f9fafb;
+            --lighter: #f3f4f6;
+            --border: #e5e7eb;
+            --text: #1f2937;
+            --text-muted: #6b7280;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #ffffff;
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            background: var(--primary);
+            color: white;
+            padding: 1rem 2rem;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .nav {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .nav-link {
+            color: #d1d5db;
+            text-decoration: none;
+            font-size: 0.95rem;
+            transition: color 0.2s;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            color: white;
+        }
+
+        /* ===== CONTAINER ===== */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* ===== SEARCH SECTION ===== */
+        .search-section {
+            margin-bottom: 3rem;
+        }
+
+        .search-title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .search-subtitle {
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 1rem;
+            max-width: 600px;
+        }
+
+        .search-input-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        .search-input-wrapper input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .search-input-wrapper input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .datalist-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid var(--border);
+            border-top: none;
+            border-radius: 0 0 6px 6px;
+            max-height: 300px;
+            overflow-y: auto;
+            display: none;
+            z-index: 10;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .datalist-dropdown.active {
+            display: block;
+        }
+
+        .datalist-option {
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            transition: background 0.1s;
+            border-bottom: 1px solid var(--lighter);
+        }
+
+        .datalist-option:hover {
+            background: var(--lighter);
+        }
+
+        .datalist-option.selected {
+            background: var(--lighter);
+        }
+
+        .search-btn {
+            padding: 0.75rem 1.5rem;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        .search-btn:hover {
+            background: var(--accent-dark);
+        }
+
+        .search-btn:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        /* ===== QUICK STOCKS ===== */
+        .quick-stocks {
+            margin-top: 1.5rem;
+        }
+
+        .quick-stocks-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .quick-stocks-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 0.75rem;
+            max-width: 600px;
+        }
+
+        .quick-stock {
+            padding: 0.75rem 1rem;
+            background: var(--lighter);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .quick-stock:hover {
+            background: var(--light);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* ===== LOADING STATE ===== */
+        .loading {
+            text-align: center;
+            padding: 3rem;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--lighter);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: var(--text-muted);
+        }
+
+        /* ===== ANALYSIS SECTION ===== */
+        .analysis-section {
+            display: none;
+        }
+
+        .analysis-section.active {
+            display: block;
+        }
+
+        .stock-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 2rem;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .stock-info h2 {
+            font-size: 1.75rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stock-info p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: color 0.2s;
+            padding: 0;
+        }
+
+        .close-btn:hover {
+            color: var(--text);
+        }
+
+        /* ===== KEY METRICS ===== */
+        .key-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: var(--light);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            border-left: 4px solid var(--accent);
+        }
+
+        .metric-card.success {
+            border-left-color: var(--success);
+        }
+
+        .metric-card.danger {
+            border-left-color: var(--danger);
+        }
+
+        .metric-card.warning {
+            border-left-color: var(--warning);
+        }
+
+        .metric-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+        }
+
+        .metric-bar {
+            width: 100%;
+            height: 6px;
+            background: var(--lighter);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .metric-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent-dark));
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .metric-card.success .metric-bar-fill {
+            background: linear-gradient(90deg, var(--success), #059669);
+        }
+
+        .metric-card.danger .metric-bar-fill {
+            background: linear-gradient(90deg, var(--danger), #dc2626);
+        }
+
+        .metric-card.warning .metric-bar-fill {
+            background: linear-gradient(90deg, var(--warning), #d97706);
+        }
+
+        /* ===== RECOMMENDATION CARD ===== */
+        .recommendation {
+            background: var(--light);
+            border: 2px solid var(--accent);
+            border-radius: 8px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .recommendation.buy {
+            border-color: var(--success);
+            background: rgba(16, 185, 129, 0.05);
+        }
+
+        .recommendation.sell {
+            border-color: var(--danger);
+            background: rgba(239, 68, 68, 0.05);
+        }
+
+        .recommendation.hold {
+            border-color: var(--warning);
+            background: rgba(245, 158, 11, 0.05);
+        }
+
+        .recommendation-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+        }
+
+        .recommendation-text {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        .recommendation-text.buy {
+            color: var(--success);
+        }
+
+        .recommendation-text.sell {
+            color: var(--danger);
+        }
+
+        .recommendation-text.hold {
+            color: var(--warning);
+        }
+
+        .recommendation-rationale {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        /* ===== ANALYSIS TABLE ===== */
+        .analysis-table-section {
+            margin-bottom: 3rem;
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .analysis-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .analysis-table thead {
+            background: var(--lighter);
+        }
+
+        .analysis-table th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .analysis-table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--lighter);
+        }
+
+        .analysis-table tbody tr:hover {
+            background: var(--light);
+        }
+
+        .value-high {
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .value-low {
+            color: var(--danger);
+            font-weight: 600;
+        }
+
+        .value-neutral {
+            color: var(--warning);
+            font-weight: 600;
+        }
+
+        /* ===== DISCLAIMER ===== */
+        .disclaimer {
+            background: rgba(239, 68, 68, 0.05);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .disclaimer-title {
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 0.5rem;
+        }
+
+        /* ===== ERROR STATE ===== */
+        .error {
+            background: rgba(239, 68, 68, 0.05);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 8px;
+            padding: 1.5rem;
+            color: var(--danger);
+            text-align: center;
+            display: none;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .header {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: flex-start;
+            }
+
+            .nav {
+                width: 100%;
+                gap: 1rem;
+            }
+
+            .search-box {
+                flex-direction: column;
+            }
+
+            .search-btn {
+                width: 100%;
+            }
+
+            .quick-stocks-grid {
+                grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+            }
+
+            .key-metrics {
+                grid-template-columns: 1fr;
+            }
+
+            .stock-header {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .search-title {
+                font-size: 1.5rem;
+            }
+
+            .metric-value {
+                font-size: 1.5rem;
+            }
+
+            .recommendation-text {
+                font-size: 1.25rem;
+            }
+
+            .analysis-table {
+                font-size: 0.85rem;
+            }
+
+            .analysis-table th,
+            .analysis-table td {
+                padding: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="logo">📊 Stock Probability Engine</div>
+        <div class="nav">
+            <a href="#" class="nav-link active">Analysis</a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Search Section -->
+        <div class="search-section">
+            <h1 class="search-title">Stock Analysis</h1>
+            <p class="search-subtitle">Get comprehensive probability analysis for Indian stocks</p>
+
+            <div class="search-box">
+                <div class="search-input-wrapper">
+                    <input
+                        type="text"
+                        id="stockInput"
+                        placeholder="Search by symbol or name (e.g., INFY, TCS)"
+                        autocomplete="off"
+                    >
+                    <div id="dropdownMenu" class="datalist-dropdown"></div>
+                </div>
+                <button class="search-btn" id="analyzeBtn">Analyze</button>
+            </div>
+
+            <div class="quick-stocks">
+                <div class="quick-stocks-label">Popular Stocks</div>
+                <div class="quick-stocks-grid" id="quickStocks"></div>
+            </div>
+        </div>
+
+        <!-- Error Message -->
+        <div id="errorMsg" class="error"></div>
+
+        <!-- Loading State -->
+        <div id="loading" class="loading" style="display: none;">
+            <div class="spinner"></div>
+            <div class="loading-text">Analyzing stock data...</div>
+        </div>
+
+        <!-- Analysis Section -->
+        <div id="analysisSection" class="analysis-section">
+            <div class="stock-header">
+                <div class="stock-info">
+                    <h2 id="stockSymbol">INFY</h2>
+                    <p id="stockName">Infosys Limited</p>
+                </div>
+                <button class="close-btn" onclick="resetAnalysis()">✕</button>
+            </div>
+
+            <!-- Key Metrics -->
+            <div class="key-metrics">
+                <div class="metric-card success">
+                    <div class="metric-label">Upside Potential</div>
+                    <div class="metric-value" id="upside">--</div>
+                    <div class="metric-bar">
+                        <div class="metric-bar-fill" id="upsideBar" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="metric-card danger">
+                    <div class="metric-label">Downside Risk</div>
+                    <div class="metric-value" id="downside">--</div>
+                    <div class="metric-bar">
+                        <div class="metric-bar-fill" id="downsideBar" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-label">Confidence Level</div>
+                    <div class="metric-value" id="confidence">--</div>
+                    <div class="metric-bar">
+                        <div class="metric-bar-fill" id="confidenceBar" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recommendation -->
+            <div id="recommendationCard" class="recommendation hold">
+                <div class="recommendation-label">Investment Recommendation</div>
+                <div id="recommendationText" class="recommendation-text">HOLD</div>
+                <div id="recommendationRationale" class="recommendation-rationale">
+                    The stock presents a balanced outlook. Monitor for better entry points.
+                </div>
+            </div>
+
+            <!-- Detailed Analysis -->
+            <div class="analysis-table-section">
+                <h3 class="section-title">Detailed Analysis</h3>
+                <table class="analysis-table">
+                    <thead>
+                        <tr>
+                            <th>Metric</th>
+                            <th>Score</th>
+                            <th>Assessment</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Valuation</td>
+                            <td id="valuationScore" class="value-neutral">--</td>
+                            <td id="valuationAssess">--</td>
+                        </tr>
+                        <tr>
+                            <td>Earnings Momentum</td>
+                            <td id="earningsScore" class="value-neutral">--</td>
+                            <td id="earningsAssess">--</td>
+                        </tr>
+                        <tr>
+                            <td>Relative Strength</td>
+                            <td id="momentumScore" class="value-neutral">--</td>
+                            <td id="momentumAssess">--</td>
+                        </tr>
+                        <tr>
+                            <td>Institutional Interest</td>
+                            <td id="institutionalScore" class="value-neutral">--</td>
+                            <td id="institutionalAssess">--</td>
+                        </tr>
+                        <tr>
+                            <td>Risk Profile</td>
+                            <td id="riskScore" class="value-neutral">--</td>
+                            <td id="riskAssess">--</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Disclaimer -->
+            <div class="disclaimer">
+                <div class="disclaimer-title">⚠️ Important Disclaimer</div>
+                <p>This analysis is based on historical data and probabilistic models. It is not investment advice. Past performance doesn't guarantee future results. Always conduct your own research and consult with a financial advisor before making investment decisions.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // NIFTY 50 Stocks
+        const NIFTY_50 = [
+            { symbol: 'RELIANCE', name: 'Reliance Industries' },
+            { symbol: 'TCS', name: 'Tata Consultancy Services' },
+            { symbol: 'INFY', name: 'Infosys Limited' },
+            { symbol: 'HDFC', name: 'HDFC Bank Limited' },
+            { symbol: 'LT', name: 'Larsen & Toubro' },
+            { symbol: 'WIPRO', name: 'Wipro Limited' },
+            { symbol: 'MARUTI', name: 'Maruti Suzuki India' },
+            { symbol: 'ASIANPAINT', name: 'Asian Paints' },
+            { symbol: 'BAJAJFINSV', name: 'Bajaj Finserv' },
+            { symbol: 'JSWSTEEL', name: 'JSW Steel' },
+            { symbol: 'HINDUNILVR', name: 'Hindustan Unilever' },
+            { symbol: 'SUNPHARMA', name: 'Sun Pharmaceutical' },
+            { symbol: 'ITC', name: 'ITC Limited' },
+            { symbol: 'KOTAKBANK', name: 'Kotak Mahindra Bank' },
+            { symbol: 'AXISBANK', name: 'Axis Bank' },
+            { symbol: 'BHARTIARTL', name: 'Bharti Airtel' },
+            { symbol: 'ULTRACEMCO', name: 'UltraTech Cement' },
+            { symbol: 'SBILIFE', name: 'SBI Life Insurance' },
+            { symbol: 'HCLTECH', name: 'HCL Technologies' },
+            { symbol: 'SBIN', name: 'State Bank of India' },
+            { symbol: 'NESTLEIND', name: 'Nestle India' },
+            { symbol: 'ICICIBANK', name: 'ICICI Bank' },
+            { symbol: 'DMART', name: 'Avenue Supermarts' },
+            { symbol: 'INDIGO', name: 'IndiGo' },
+            { symbol: 'BPCL', name: 'Bharat Petroleum' },
+            { symbol: 'TITAN', name: 'Titan Company' },
+            { symbol: 'EICHERMOT', name: 'Eicher Motors' },
+            { symbol: 'GAIL', name: 'GAIL (India)' },
+            { symbol: 'IOC', name: 'Indian Oil Corporation' },
+            { symbol: 'POWERGRID', name: 'Power Grid Corporation' },
+            { symbol: 'DLF', name: 'DLF Limited' },
+            { symbol: 'HEROMOTOCO', name: 'Hero MotoCorp' },
+            { symbol: 'M&M', name: 'Mahindra & Mahindra' },
+            { symbol: 'ADANIGREEN', name: 'Adani Green Energy' },
+            { symbol: 'ADITYA', name: 'Aditya Birla Fashion' },
+            { symbol: 'BERGEPAINT', name: 'Berger Paints India' },
+            { symbol: 'BOSCHLTD', name: 'Bosch Limited' },
+            { symbol: 'CDSL', name: 'CDSL' },
+            { symbol: 'CHOLAFIN', name: 'Cholamandalam Investment' },
+            { symbol: 'COLPAL', name: 'Colgate-Palmolive' },
+            { symbol: 'DABUR', name: 'Dabur India' },
+            { symbol: 'ESCORTS', name: 'Escorts Kubota' },
+            { symbol: 'EXIDEIND', name: 'Exide Industries' },
+            { symbol: 'GODREJIND', name: 'Godrej Industries' },
+            { symbol: 'HAVELLS', name: 'Havells India' },
+            { symbol: 'HINDALCO', name: 'Hindalco Industries' },
+            { symbol: 'INDUSTOWER', name: 'Indus Towers' },
+            { symbol: 'INFRATEL', name: 'Infratel Limited' },
+            { symbol: 'KPITTECH', name: 'KPIT Technologies' },
+            { symbol: 'MINDTREE', name: 'Mindtree Limited' }
+        ];
+
+        const POPULAR = ['INFY', 'TCS', 'RELIANCE', 'HDFC', 'WIPRO', 'MARUTI', 'LT', 'ITC'];
+
+        let currentStock = null;
+        let allMatches = [];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            setupQuickStocks();
+            setupSearch();
+        });
+
+        function setupQuickStocks() {
+            const grid = document.getElementById('quickStocks');
+            POPULAR.forEach(symbol => {
+                const stock = NIFTY_50.find(s => s.symbol === symbol);
+                if (stock) {
+                    const btn = document.createElement('button');
+                    btn.className = 'quick-stock';
+                    btn.textContent = symbol;
+                    btn.onclick = () => selectStock(symbol);
+                    grid.appendChild(btn);
+                }
+            });
+        }
+
+        function setupSearch() {
+            const input = document.getElementById('stockInput');
+            const dropdown = document.getElementById('dropdownMenu');
+
+            input.addEventListener('input', (e) => {
+                const query = e.target.value.toUpperCase().trim();
+
+                if (!query) {
+                    dropdown.classList.remove('active');
+                    allMatches = [];
+                    return;
+                }
+
+                allMatches = NIFTY_50.filter(s =>
+                    s.symbol.includes(query) || s.name.toUpperCase().includes(query)
+                ).slice(0, 10);
+
+                dropdown.innerHTML = allMatches.map(s =>
+                    `<div class="datalist-option" onclick="selectStock('${s.symbol}')">${s.symbol} - ${s.name}</div>`
+                ).join('');
+
+                dropdown.classList.toggle('active', allMatches.length > 0);
+            });
+
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (allMatches.length > 0) {
+                        selectStock(allMatches[0].symbol);
+                    } else {
+                        analyzeStock();
+                    }
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.search-input-wrapper')) {
+                    dropdown.classList.remove('active');
+                }
+            });
+        }
+
+        function selectStock(symbol) {
+            document.getElementById('stockInput').value = symbol;
+            document.getElementById('dropdownMenu').classList.remove('active');
+            analyzeStock();
+        }
+
+        async function analyzeStock() {
+            const symbol = document.getElementById('stockInput').value.toUpperCase().trim();
+
+            if (!symbol) {
+                showError('Please enter a stock symbol');
+                return;
+            }
+
+            const stock = NIFTY_50.find(s => s.symbol === symbol);
+            if (!stock) {
+                showError(`Stock "${symbol}" not found in NIFTY 50`);
+                return;
+            }
+
+            showLoading();
+
+            try {
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        ticker: symbol,
+                        capital: 100000
+                    })
+                });
+
+                if (!response.ok) {
+                    try {
+                        const err = await response.json();
+                        throw new Error(err.detail || `Server error: ${response.status}`);
+                    } catch (e) {
+                        throw new Error(`Server error: ${response.status}`);
+                    }
+                }
+
+                const data = await response.json();
+                displayAnalysis(data, stock);
+            } catch (error) {
+                const errorMsg = error instanceof Error ? error.message : String(error);
+                showError(errorMsg);
+            }
+        }
+
+        function displayAnalysis(data, stock) {
+            const analysis = data.analysis || {};
+            const scores = analysis.feature_scores || {};
+            const probs = analysis.probabilities || {};
+            const guidance = analysis.guidance || {};
+
+            // Update header
+            document.getElementById('stockSymbol').textContent = stock.symbol;
+            document.getElementById('stockName').textContent = stock.name;
+
+            // Calculate percentages
+            const upside = (probs.outperformance_probability || 0) * 100;
+            const downside = (probs.drawdown_risk || 0) * 100;
+            const confidence = (probs.confidence_level || 0.7) * 100;
+
+            // Update metrics
+            document.getElementById('upside').textContent = upside.toFixed(1) + '%';
+            document.getElementById('upsideBar').style.width = Math.min(upside, 100) + '%';
+
+            document.getElementById('downside').textContent = downside.toFixed(1) + '%';
+            document.getElementById('downsideBar').style.width = Math.min(downside, 100) + '%';
+
+            document.getElementById('confidence').textContent = confidence.toFixed(0) + '%';
+            document.getElementById('confidenceBar').style.width = Math.min(confidence, 100) + '%';
+
+            // Update recommendation
+            const rec = (guidance.action || 'HOLD').toUpperCase();
+            const recCard = document.getElementById('recommendationCard');
+            recCard.className = 'recommendation ' + rec.toLowerCase();
+
+            let text = 'HOLD';
+            let rationale = 'The stock presents a balanced outlook. Monitor for better entry points.';
+
+            if (rec === 'BUY') {
+                text = '✓ BUY';
+                rationale = `Strong fundamentals detected. Upside probability: ${upside.toFixed(1)}%. Consider adding to portfolio.`;
+            } else if (rec === 'SELL') {
+                text = '✕ SELL';
+                rationale = `Downside risks elevated at ${downside.toFixed(1)}%. Consider reducing exposure.`;
+            }
+
+            document.getElementById('recommendationText').textContent = text;
+            document.getElementById('recommendationRationale').textContent = rationale;
+
+            // Update detailed analysis
+            const metrics = [
+                { id: 'valuation', value: (scores.valuation || 0) * 100 },
+                { id: 'earnings', value: (scores.earnings || 0) * 100 },
+                { id: 'momentum', value: (scores.relative_strength || 0) * 100 },
+                { id: 'institutional', value: (scores.institutional || 0) * 100 },
+                { id: 'risk', value: (1 - (scores.risk || 0)) * 100 }
+            ];
+
+            metrics.forEach(m => {
+                const score = m.value.toFixed(0);
+                let className = 'value-neutral';
+                let assess = 'Moderate';
+
+                if (m.value > 70) {
+                    className = 'value-high';
+                    assess = 'Strong';
+                } else if (m.value < 40) {
+                    className = 'value-low';
+                    assess = 'Weak';
+                }
+
+                document.getElementById(m.id + 'Score').textContent = score + '%';
+                document.getElementById(m.id + 'Score').className = className;
+                document.getElementById(m.id + 'Assess').textContent = assess;
+            });
+
+            // Show analysis, hide others
+            document.getElementById('errorMsg').classList.remove('active');
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('analysisSection').classList.add('active');
+        }
+
+        function resetAnalysis() {
+            document.getElementById('stockInput').value = '';
+            document.getElementById('analysisSection').classList.remove('active');
+            document.getElementById('stockInput').focus();
+        }
+
+        function showError(msg) {
+            const error = document.getElementById('errorMsg');
+            error.textContent = msg;
+            error.classList.add('active');
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        function showLoading() {
+            document.getElementById('errorMsg').classList.remove('active');
+            document.getElementById('analysisSection').classList.remove('active');
+            document.getElementById('loading').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
